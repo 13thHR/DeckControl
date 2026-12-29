@@ -64,8 +64,9 @@ plus a pairing token that is generated automatically on first run.
 - **Feeds/plugins:** owner-authored Python scripts in `plugins\` render
   live content onto keys (e.g. weather). The phone only ever sends
   *page + key* — plugin code never comes from the device.
-- **Bundled icon pack:** 435 Lucide icons (ISC), plus drag/drop import of
-  your own artwork. Animated GIF/WebP keep true transparency on both ends.
+- **Bundled icon pack:** 435 Lucide icons (ISC). Import your own artwork as
+  loose files, folders, zips, or icon packs (`.streamDeckIconPack`); animated
+  GIF/WebP keep true transparency on both ends.
 - **Minimise to tray** with a tray Exit confirmation dialog.
 
 ## Security model

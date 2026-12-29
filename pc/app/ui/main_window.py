@@ -1335,7 +1335,7 @@ def _ingest_image(name: str, raw: bytes, dest: Path) -> int:
 def _copy_image_files(src: Path, dest: Path) -> int:
     dest.mkdir(parents=True, exist_ok=True)
     n = 0
-    for p in sorted(src.iterdir()):
+    for p in sorted(src.rglob("*")):
         if p.is_file() and p.suffix.lower() in _IMAGE_EXTS:
             try:
                 n += _ingest_image(p.name, p.read_bytes(), dest)
@@ -1356,6 +1356,98 @@ def _extract_zip_images(zip_path: Path, dest: Path) -> int:
                 except (KeyError, OSError):
                     pass
     return n
+
+
+# Suffixes StreamDeck/StreamDock packs use for alternate key art; imported
+# only when no base image exists.
+_VARIANT_SUFFIXES = ("-mask", "_mask", "-keydown", "-shadow", "-hover")
+
+
+def _read_icon_pack(path: Path) -> tuple[str, list[tuple[str, bytes]]]:
+    """``(pack name, [(filename, bytes)])`` for an icon-pack container.
+
+    Recognises the StreamDock ``sdIconPack`` layout inside a
+    ``.streamDeckIconPack`` or plain zip: a pack directory holding
+    ``manifest.json`` (display name), optional ``icons.json`` (the canonical
+    icon list) and an ``icons/`` folder. When ``icons.json`` resolves it
+    defines exactly what is imported — this skips the static PNG twins of
+    animated entries and the pack cover. Without it, every supported image
+    below the pack root is taken, minus mask/keydown/shadow variants whose
+    base image also exists.
+    """
+    with zipfile.ZipFile(path) as z:
+        names = z.namelist()
+        name_set = set(names)
+        manifest_n = next((n for n in names
+                           if posixpath.basename(n) == "manifest.json"), None)
+        root = ""
+        display = path.stem
+        cover = ""
+        if manifest_n:
+            root = manifest_n[: -len("manifest.json")]
+            try:
+                m = json.loads(z.read(manifest_n))
+                if isinstance(m, dict):
+                    if str(m.get("Name") or "").strip():
+                        display = str(m["Name"]).strip()
+                    cover = posixpath.basename(str(m.get("Icon") or "").strip())
+            except (ValueError, OSError):
+                pass
+        out: list[tuple[str, bytes]] = []
+        seen: set[str] = set()
+
+        def add(entry: str) -> None:
+            base = posixpath.basename(entry)
+            if not base or base in seen:
+                return
+            if not base.lower().endswith(_IMAGE_EXTS):
+                return
+            if root and entry[len(root):].count("/") == 0:
+                # Pack-root files: cover art only, never icons.
+                if base.lower() == "icon.png" or base.lower() == cover.lower():
+                    return
+            raw = z.read(entry)
+            seen.add(base)
+            out.append((base, raw))
+
+        icons_n = next((n for n in names
+                        if posixpath.basename(n) == "icons.json"
+                        and (not root or n.startswith(root))), None)
+        if icons_n:
+            try:
+                data = json.loads(z.read(icons_n))
+            except (ValueError, OSError):
+                data = None
+            iroot = posixpath.dirname(icons_n)
+            if isinstance(data, list):
+                for it in data:
+                    rel = (str(it.get("path") or "").strip()
+                           if isinstance(it, dict) else "")
+                    if not rel:
+                        continue
+                    for cand in (posixpath.join(iroot, rel),
+                                 posixpath.join(iroot, "icons", rel),
+                                 rel):
+                        if cand in name_set:
+                            add(cand)
+                            break
+        if not out:
+            # Fallback: every supported image below the pack root (or the
+            # whole zip), minus variant twins whose base image exists.
+            cands = [n for n in names
+                     if posixpath.basename(n).lower().endswith(_IMAGE_EXTS)
+                     and (not root or n.startswith(root))]
+            have = {posixpath.basename(n).lower() for n in cands}
+            for n in sorted(cands):
+                base = posixpath.basename(n)
+                stem, ext = posixpath.splitext(base)
+                low = stem.lower()
+                skip = any(low.endswith(suf)
+                           and (stem[: -len(suf)] + ext).lower() in have
+                           for suf in _VARIANT_SUFFIXES)
+                if not skip:
+                    add(n)
+        return display, out
 
 
 # ---------------------------------------------------------------------------
@@ -2937,14 +3029,28 @@ class MainWindow(QMainWindow):
                 n = _copy_image_files(Path(d), dest)
                 self.status.setText(f"Imported {n} icons into “{dest.name}”")
         elif clicked == b_zip:
-            f, _ = QFileDialog.getOpenFileName(self, "Choose zip", "", "Zip (*.zip)")
+            f, _ = QFileDialog.getOpenFileName(
+                self, "Choose icon pack or zip", "",
+                "Icon pack / zip (*.streamDeckIconPack *.zip);;"
+                "Zip (*.zip);;All files (*)")
             if f:
                 try:
-                    dest = lib / _safe_pack_name(Path(f).stem)
-                    n = _extract_zip_images(Path(f), dest)
-                    self.status.setText(f"Imported {n} icons into “{dest.name}”")
+                    pack_name, images = _read_icon_pack(Path(f))
                 except zipfile.BadZipFile:
                     QMessageBox.warning(self, "Icons", "Not a valid zip.")
+                    images = None
+                if images is None:
+                    pass
+                elif not images:
+                    QMessageBox.warning(
+                        self, "Icons", "No icon images found in that file.")
+                else:
+                    dest = lib / _safe_pack_name(pack_name)
+                    dest.mkdir(parents=True, exist_ok=True)
+                    for name, raw in images:
+                        _ingest_image(name, raw, dest)
+                    self.status.setText(
+                        f"Imported {len(images)} icons into “{dest.name}”")
         self._rebuild_sidebar()
 
     # -- config -------------------------------------------------------------
