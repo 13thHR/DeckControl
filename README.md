@@ -2,6 +2,8 @@
 
 **Author:** 13thHouR · iCE StaTioN Z3rO Production · **License:** MIT (see `LICENSE`)
 
+![DeckControl PC controller — editor and live deck layout](screenshot.png)
+
 A two-part system delivered as **compiled binaries**:
 
 - **`DeckControl.apk`** — a native Android (Kotlin + Compose) remote: an 8×4 grid of
