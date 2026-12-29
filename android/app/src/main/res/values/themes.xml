@@ -1,0 +1,8 @@
+<resources>
+    <color name="deck_bg">#0b0e14</color>
+    <style name="Theme.DeckControl" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/deck_bg</item>
+        <item name="android:statusBarColor">@color/deck_bg</item>
+        <item name="android:navigationBarColor">@color/deck_bg</item>
+    </style>
+</resources>

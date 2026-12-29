@@ -1,0 +1,6 @@
+# deck-control PC controller runtime deps
+aiohttp>=3.9
+PySide6>=6.6
+
+# Build-time only (for freezing the .exe and regenerating the TLS cert):
+#   pip install pyinstaller cryptography

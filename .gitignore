@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.pyc
+
+# Build artifacts
+pc/build/
+pc/dist/
+dist/
+android/app/build/
+android/.gradle/
+android/build/
+
+# Secrets — never publish the signing key or the TLS private key.
+# Maintainers keep these outside version control; a from-source build
+# regenerates the TLS cert with tools/make_cert.py (and then must rebuild
+# the APK, which pins it).
+*.keystore
+*.jks
+pc/cert/*.key
+
+# Local user data (pairing token, layouts, plugins, icon libraries)
+config/
+
+# Android Studio / IDE
+android/local.properties
+.idea/
+*.iml
+
+# OS junk
+Thumbs.db
+.DS_Store
+
+# Scratch / probe scripts
+_probe*
+_diag*
+pc/_*.py
+
+# Sample/dev data exports
+deck-layout*.json
