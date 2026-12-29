@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.0.1 — 2026-12-29
+
+- Icon import now recognises StreamDock/StreamDeck icon packs
+  (`.streamDeckIconPack`): the library pack name comes from the pack's
+  `manifest.json`, and `icons.json` defines the canonical icon set — static
+  PNG twins of animated entries and the pack cover are skipped. Plain zips
+  without a manifest import every supported image, minus `-mask` /
+  `-keydown` / `-shadow` / `-hover` variants whose base image exists.
+- Folder icon import is recursive (nested icon folders now work).
+
 ## v1.0.0 — 2026-12-29
 
 First public release.
