@@ -3160,6 +3160,13 @@ class MainWindow(QMainWindow):
             return
         self.controller.stop()
         super().closeEvent(event)
+        # The app runs with quitOnLastWindowClosed(False) so closing the
+        # window hides it to the tray instead of quitting; when we *do*
+        # really close (tray -> Exit), end the event loop explicitly —
+        # otherwise the process would linger windowless.
+        app = QApplication.instance()
+        if app is not None:
+            app.quit()
 
     def _tray_activated(self, reason) -> None:
         if reason == QSystemTrayIcon.ActivationReason.DoubleClick:

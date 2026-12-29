@@ -38,7 +38,8 @@ def main() -> int:
     win.show()
     title = win.windowTitle()
     print("title:", title)
-    ok_title = "1.0.0" in title
+    from app import __version__
+    ok_title = __version__ in title
 
     # Modals open on timers and spin nested event loops; the scheduled
     # closers still fire inside them.
@@ -62,15 +63,26 @@ def main() -> int:
           QSystemTrayIcon.isSystemTrayAvailable(),
           "| window tray object:", win._tray is not None)
     QTimer.singleShot(2100, win.close)
-    QTimer.singleShot(2600, app.quit)
+    # With the tray absent (offscreen), closing must end the event loop on
+    # its own; a lingering loop here means a windowless zombie process.
+    state["zombie"] = False
+
+    def _zombie():
+        state["zombie"] = True
+        app.quit()
+
+    QTimer.singleShot(2600, _zombie)
     app.exec()
+    print(f"{'FAIL' if state['zombie'] else 'OK '} app self-terminated after "
+          f"close (no zombie)")
 
     print(f"{'OK ' if ok_title else 'FAIL'} title carries version")
     print(f"{'OK ' if state['first_run'] else 'FAIL'} first-run token modal "
           f"opened and closed")
     print(f"{'OK ' if state['about'] else 'FAIL'} About dialog opened and "
           f"closed")
-    ok = ok_title and state["first_run"] and state["about"]
+    ok = (ok_title and state["first_run"] and state["about"]
+          and not state["zombie"])
     print("GUI SMOKE:", "ALL PASSED" if ok else "FAILURES")
     return 0 if ok else 1
 
