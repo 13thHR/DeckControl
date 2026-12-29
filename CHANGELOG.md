@@ -9,6 +9,8 @@
   without a manifest import every supported image, minus `-mask` /
   `-keydown` / `-shadow` / `-hover` variants whose base image exists.
 - Folder icon import is recursive (nested icon folders now work).
+- Tray **Exit…** now really terminates the process — the event loop ends
+  explicitly instead of leaving a windowless instance behind.
 
 ## v1.0.0 — 2026-12-29
 
